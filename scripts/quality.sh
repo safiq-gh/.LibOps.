@@ -22,7 +22,7 @@ echo "Ruff Linter passed!"
 
 echo ""
 echo "[2/4] Running Pytest (Backend)..."
-uv run pytest
+uv run pytest --cov=app --cov-report=xml --cov-report=term
 echo "Pytest passed!"
 cd ..
 
