@@ -4,7 +4,7 @@ interface BorrowNotificationsProps {
   records: any[];
 }
 
-export default function BorrowNotifications({ records }: BorrowNotificationsProps) {
+export default function BorrowNotifications({ records }: Readonly<BorrowNotificationsProps>) {
   const alerts = records.filter((r) =>
     ['due_soon', 'overdue', 'revoked'].includes(r.notification_status)
   );

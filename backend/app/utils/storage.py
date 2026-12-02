@@ -1,4 +1,5 @@
 import os
+import anyio
 import boto3
 from botocore.exceptions import NoCredentialsError, ClientError
 from fastapi import UploadFile
@@ -53,8 +54,8 @@ class StorageService:
         local_path = os.path.join(local_dir, f"{book_id}{file_ext}")
         
         file_content = await file.read()
-        with open(local_path, "wb") as f:
-            f.write(file_content)
+        async with await anyio.open_file(local_path, "wb") as f:
+            await f.write(file_content)
         await file.seek(0)
         
         return f"{settings.backend_url.rstrip('/')}/static/covers/{book_id}{file_ext}"

@@ -2,7 +2,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import type { User } from '../types/user';
 
-export default function Navbar({ user }: { user: User | null }) {
+export default function Navbar({ user }: Readonly<{ user: User | null }>) {
   const navigate = useNavigate();
   const location = useLocation();
 

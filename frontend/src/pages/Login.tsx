@@ -34,7 +34,7 @@ export default function Login() {
         
         <form onSubmit={handleLogin} className="flex flex-col gap-8" id="login-form">
           <div className="form-group">
-            <label className="form-label">Email Address</label>
+            <label className="form-label" htmlFor="login-email">Email Address</label>
             <input 
               type="email" 
               className="input-field"
@@ -45,7 +45,7 @@ export default function Login() {
             />
           </div>
           <div className="form-group">
-            <label className="form-label">Password</label>
+            <label className="form-label" htmlFor="login-password">Password</label>
             <input 
               type="password" 
               className="input-field"

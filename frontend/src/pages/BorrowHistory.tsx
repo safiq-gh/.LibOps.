@@ -5,6 +5,56 @@ import Navbar from '../components/Navbar';
 import BorrowNotifications from '../components/BorrowNotifications';
 import type { User } from '../types/user';
 
+function getBorrowStatusLabel(record: any): string {
+  if (record.notification_status === 'overdue') {
+    return 'Overdue (Grace Period)';
+  }
+  if (record.notification_status === 'due_soon') {
+    return `Due in ${record.days_remaining}d`;
+  }
+  return 'Reading';
+}
+
+function renderRecordStatus(record: any, onReturn: (recordId: string) => void) {
+  if (record.status === 'revoked') {
+    return (
+      <p className="text-sm text-danger italic">
+        Auto-Revoked on {new Date(record.returned_at).toLocaleDateString()}
+      </p>
+    );
+  }
+  if (record.returned_at) {
+    return (
+      <p className="text-sm text-secondary italic">
+        Returned on {new Date(record.returned_at).toLocaleDateString()}
+      </p>
+    );
+  }
+  return (
+    <>
+      <p className="text-sm text-primary font-medium">
+        {getBorrowStatusLabel(record)}
+      </p>
+      <div className="flex gap-2">
+        <Link
+          to={`/books/${record.book.id}/read`}
+          className="btn btn-sm"
+          id={`btn-read-${record.id}`}
+        >
+          Read Now
+        </Link>
+        <button
+          className="btn btn-sm"
+          onClick={() => onReturn(record.id)}
+          id={`btn-return-${record.id}`}
+        >
+          Return Book
+        </button>
+      </div>
+    </>
+  );
+}
+
 export default function BorrowHistory() {
   const [user, setUser] = useState<User | null>(null);
   const [history, setHistory] = useState<any[]>([]);
@@ -61,41 +111,7 @@ export default function BorrowHistory() {
                 </div>
                 
                 <div className="mt-6 md:mt-0 flex flex-col items-start md:items-end min-w-[160px] gap-2">
-                  {record.status === 'revoked' ? (
-                    <p className="text-sm text-danger italic">
-                      Auto-Revoked on {new Date(record.returned_at).toLocaleDateString()}
-                    </p>
-                  ) : record.returned_at ? (
-                    <p className="text-sm text-secondary italic">
-                      Returned on {new Date(record.returned_at).toLocaleDateString()}
-                    </p>
-                  ) : (
-                    <>
-                      <p className="text-sm text-primary font-medium">
-                        {record.notification_status === 'overdue'
-                          ? 'Overdue (Grace Period)'
-                          : record.notification_status === 'due_soon'
-                          ? `Due in ${record.days_remaining}d`
-                          : 'Reading'}
-                      </p>
-                      <div className="flex gap-2">
-                        <Link
-                          to={`/books/${record.book.id}/read`}
-                          className="btn btn-sm"
-                          id={`btn-read-${record.id}`}
-                        >
-                          Read Now
-                        </Link>
-                        <button 
-                          className="btn btn-sm" 
-                          onClick={() => handleReturn(record.id)}
-                          id={`btn-return-${record.id}`}
-                        >
-                          Return Book
-                        </button>
-                      </div>
-                    </>
-                  )}
+                  {renderRecordStatus(record, handleReturn)}
                 </div>
               </div>
             ))}

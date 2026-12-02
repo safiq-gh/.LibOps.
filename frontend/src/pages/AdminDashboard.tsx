@@ -26,7 +26,7 @@ export default function AdminDashboard() {
       .then(res => {
         if (res.data.role !== 'admin') {
           navigate('/dashboard');
-          return Promise.reject('Not admin');
+          throw new Error('Not admin');
         }
         setUser(res.data);
         return Promise.all([
@@ -149,45 +149,46 @@ export default function AdminDashboard() {
             <form onSubmit={handleAddBook} className="flex flex-col gap-6">
               
               <div className="form-group">
-                <label className="form-label">Title</label>
-                <input type="text" placeholder="Title" className="input-field" value={title} onChange={e => setTitle(e.target.value)} required />
+                <label className="form-label" htmlFor="book-title">Title</label>
+                <input id="book-title" type="text" placeholder="Title" className="input-field" value={title} onChange={e => setTitle(e.target.value)} required />
               </div>
 
               <div className="form-group">
-                <label className="form-label">Author</label>
-                <input type="text" placeholder="Author" className="input-field" value={author} onChange={e => setAuthor(e.target.value)} required />
+                <label className="form-label" htmlFor="book-author">Author</label>
+                <input id="book-author" type="text" placeholder="Author" className="input-field" value={author} onChange={e => setAuthor(e.target.value)} required />
               </div>
               
               <div className="flex gap-6">
                 <div className="form-group w-full">
-                  <label className="form-label">ISBN</label>
-                  <input type="text" placeholder="ISBN" className="input-field" value={isbn} onChange={e => setIsbn(e.target.value)} required />
+                  <label className="form-label" htmlFor="book-isbn">ISBN</label>
+                  <input id="book-isbn" type="text" placeholder="ISBN" className="input-field" value={isbn} onChange={e => setIsbn(e.target.value)} required />
                 </div>
                 <div className="form-group w-full">
-                  <label className="form-label">Category</label>
-                  <input type="text" placeholder="Category" className="input-field" value={category} onChange={e => setCategory(e.target.value)} required />
+                  <label className="form-label" htmlFor="book-category">Category</label>
+                  <input id="book-category" type="text" placeholder="Category" className="input-field" value={category} onChange={e => setCategory(e.target.value)} required />
                 </div>
               </div>
 
               <div className="form-group">
-                <label className="form-label">Publisher</label>
-                <input type="text" placeholder="Publisher" className="input-field" value={publisher} onChange={e => setPublisher(e.target.value)} required />
+                <label className="form-label" htmlFor="book-publisher">Publisher</label>
+                <input id="book-publisher" type="text" placeholder="Publisher" className="input-field" value={publisher} onChange={e => setPublisher(e.target.value)} required />
               </div>
               
               <div className="flex gap-6">
                 <div className="form-group w-full">
-                  <label className="form-label">Published Year</label>
-                  <input type="number" className="input-field" min="1000" max="2100" value={publishedYear} onChange={e => setPublishedYear(Number(e.target.value))} required />
+                  <label className="form-label" htmlFor="book-published-year">Published Year</label>
+                  <input id="book-published-year" type="number" className="input-field" min="1000" max="2100" value={publishedYear} onChange={e => setPublishedYear(Number(e.target.value))} required />
                 </div>
                 <div className="form-group w-full">
-                  <label className="form-label">Total Copies</label>
-                  <input type="number" className="input-field" min="1" value={copies} onChange={e => setCopies(Number(e.target.value))} required />
+                  <label className="form-label" htmlFor="book-total-copies">Total Copies</label>
+                  <input id="book-total-copies" type="number" className="input-field" min="1" value={copies} onChange={e => setCopies(Number(e.target.value))} required />
                 </div>
               </div>
 
               <div className="form-group">
-                <label className="form-label">Reading Content (Optional)</label>
+                <label className="form-label" htmlFor="book-reading-content">Reading Content (Optional)</label>
                 <textarea
+                  id="book-reading-content"
                   rows={4}
                   placeholder="Paste chapters or reading text for Reading Mode..."
                   className="input-field"

@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends
@@ -19,9 +19,9 @@ router = APIRouter()
 @router.post("/", response_model=BorrowRecordResponse)
 def borrow_book(
     *,
-    db: Session = Depends(deps.get_db),
+    db: Annotated[Session, Depends(deps.get_db)],
     borrow_in: BorrowRecordCreate,
-    current_user: User = Depends(deps.get_current_active_user),
+    current_user: Annotated[User, Depends(deps.get_current_active_user)],
 ) -> Any:
     """
     Borrow a book. Decreases the available copies of the book.
@@ -33,9 +33,9 @@ def borrow_book(
 @router.post("/{record_id}/return", response_model=BorrowRecordResponse)
 def return_book(
     *,
-    db: Session = Depends(deps.get_db),
+    db: Annotated[Session, Depends(deps.get_db)],
     record_id: UUID,
-    current_user: User = Depends(deps.get_current_active_user),
+    current_user: Annotated[User, Depends(deps.get_current_active_user)],
 ) -> Any:
     """
     Return a borrowed book. Increases the available copies of the book.
@@ -46,10 +46,10 @@ def return_book(
 
 @router.get("/me", response_model=list[BorrowRecordResponse])
 def read_my_borrow_history(
-    db: Session = Depends(deps.get_db),
+    db: Annotated[Session, Depends(deps.get_db)],
+    current_user: Annotated[User, Depends(deps.get_current_active_user)],
     skip: int = 0,
     limit: int = 100,
-    current_user: User = Depends(deps.get_current_active_user),
 ) -> Any:
     """
     Retrieve current user's borrow history.
@@ -60,8 +60,8 @@ def read_my_borrow_history(
 
 @router.get("/notifications", response_model=list[BorrowRecordResponse])
 def read_my_borrow_notifications(
-    db: Session = Depends(deps.get_db),
-    current_user: User = Depends(deps.get_current_active_user),
+    db: Annotated[Session, Depends(deps.get_db)],
+    current_user: Annotated[User, Depends(deps.get_current_active_user)],
 ) -> Any:
     """
     Return due-soon, overdue, and recently revoked borrow records for the current user.
@@ -77,10 +77,10 @@ def read_my_borrow_notifications(
 
 @router.get("/", response_model=list[BorrowRecordResponse])
 def read_all_borrow_history(
-    db: Session = Depends(deps.get_db),
+    db: Annotated[Session, Depends(deps.get_db)],
+    current_user: Annotated[User, Depends(deps.get_current_active_admin)],
     skip: int = 0,
     limit: int = 100,
-    current_user: User = Depends(deps.get_current_active_admin),
 ) -> Any:
     """
     Retrieve all borrow records. (Admin only)

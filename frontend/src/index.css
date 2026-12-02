@@ -133,28 +133,13 @@ a:hover {
 .max-w-md { max-width: 480px; }
 
 /* Flex & Layout Utilities */
-.flex { display: flex; }
-.flex-col { flex-direction: column; }
 .flex-1 { flex: 1 1 0%; }
-.items-center { align-items: center; }
-.justify-between { justify-content: space-between; }
-.justify-center { justify-content: center; }
 .mt-auto { margin-top: auto; }
-.gap-6 { gap: 24px; }
 .pt-4 { padding-top: 16px; }
 .border-t { border-top: 1px solid var(--border-color); }
 .border-border-light { border-color: var(--border-light); }
 .mb-0 { margin-bottom: 0; }
 .mb-1 { margin-bottom: 4px; }
-.mb-4 { margin-bottom: 16px; }
-.mb-12 { margin-bottom: 48px; }
-.mt-16 { margin-top: 64px; }
-.text-center { text-align: center; }
-.font-semibold { font-weight: 600; }
-.font-medium { font-weight: 500; }
-.text-sm { font-size: 0.875rem; }
-.text-xs { font-size: 0.75rem; }
-.italic { font-style: italic; }
 
 /* Layouts */
 .grid-container {

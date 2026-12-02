@@ -1,7 +1,7 @@
-from typing import Any
+from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status, File, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from sqlalchemy.orm import Session
 
 from app import crud
@@ -13,11 +13,12 @@ from app.schemas.borrow import compute_borrow_notification
 from app.utils.storage import storage_service
 
 router = APIRouter()
+BOOK_NOT_FOUND = "Book not found"
 
 
 @router.get("/", response_model=list[BookResponse])
 def read_books(
-    db: Session = Depends(deps.get_db),
+    db: Annotated[Session, Depends(deps.get_db)],
     skip: int = 0,
     limit: int = 100,
 ) -> Any:
@@ -29,12 +30,17 @@ def read_books(
     return books
 
 
-@router.post("/", response_model=BookResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/",
+    response_model=BookResponse,
+    status_code=status.HTTP_201_CREATED,
+    responses={400: {"description": "A book with this ISBN already exists"}},
+)
 def create_book(
     *,
-    db: Session = Depends(deps.get_db),
+    db: Annotated[Session, Depends(deps.get_db)],
     book_in: BookCreate,
-    current_user: User = Depends(deps.get_current_active_admin),
+    current_user: Annotated[User, Depends(deps.get_current_active_admin)],
 ) -> Any:
     """
     Create new book. (Admin only)
@@ -49,34 +55,45 @@ def create_book(
     return book
 
 
-@router.get("/{book_id}", response_model=BookResponse)
+@router.get(
+    "/{book_id}",
+    response_model=BookResponse,
+    responses={404: {"description": BOOK_NOT_FOUND}},
+)
 def read_book_by_id(
     book_id: UUID,
-    db: Session = Depends(deps.get_db),
+    db: Annotated[Session, Depends(deps.get_db)],
 ) -> Any:
     """
     Get a specific book by id.
     """
     book = crud.book.get(db, id=book_id)
     if not book:
-        raise HTTPException(status_code=404, detail="Book not found")
+        raise HTTPException(status_code=404, detail=BOOK_NOT_FOUND)
     return book
 
 
-@router.put("/{book_id}", response_model=BookResponse)
+@router.put(
+    "/{book_id}",
+    response_model=BookResponse,
+    responses={
+        400: {"description": "A book with this ISBN already exists"},
+        404: {"description": BOOK_NOT_FOUND},
+    },
+)
 def update_book(
     *,
-    db: Session = Depends(deps.get_db),
+    db: Annotated[Session, Depends(deps.get_db)],
     book_id: UUID,
     book_in: BookUpdate,
-    current_user: User = Depends(deps.get_current_active_admin),
+    current_user: Annotated[User, Depends(deps.get_current_active_admin)],
 ) -> Any:
     """
     Update a book. (Admin only)
     """
     book = crud.book.get(db, id=book_id)
     if not book:
-        raise HTTPException(status_code=404, detail="Book not found")
+        raise HTTPException(status_code=404, detail=BOOK_NOT_FOUND)
     
     if book_in.isbn and book_in.isbn != book.isbn:
         existing_book = crud.book.get_by_isbn(db, isbn=book_in.isbn)
@@ -90,36 +107,47 @@ def update_book(
     return book
 
 
-@router.delete("/{book_id}", response_model=BookResponse)
+@router.delete(
+    "/{book_id}",
+    response_model=BookResponse,
+    responses={404: {"description": BOOK_NOT_FOUND}},
+)
 def delete_book(
     *,
-    db: Session = Depends(deps.get_db),
+    db: Annotated[Session, Depends(deps.get_db)],
     book_id: UUID,
-    current_user: User = Depends(deps.get_current_active_admin),
+    current_user: Annotated[User, Depends(deps.get_current_active_admin)],
 ) -> Any:
     """
     Delete a book. (Admin only)
     """
     book = crud.book.get(db, id=book_id)
     if not book:
-        raise HTTPException(status_code=404, detail="Book not found")
+        raise HTTPException(status_code=404, detail=BOOK_NOT_FOUND)
     book = crud.book.remove(db, id=book_id)
     return book
 
 
-@router.post("/{book_id}/cover", response_model=BookResponse)
+@router.post(
+    "/{book_id}/cover",
+    response_model=BookResponse,
+    responses={
+        400: {"description": "Invalid file type or file too large"},
+        404: {"description": BOOK_NOT_FOUND},
+    },
+)
 async def upload_book_cover(
     book_id: UUID,
-    file: UploadFile = File(...),
-    db: Session = Depends(deps.get_db),
-    current_user: User = Depends(deps.get_current_active_admin),
+    file: Annotated[UploadFile, File(...)],
+    db: Annotated[Session, Depends(deps.get_db)],
+    current_user: Annotated[User, Depends(deps.get_current_active_admin)],
 ) -> Any:
     """
     Upload cover image for a book. (Admin only)
     """
     book = crud.book.get(db, id=book_id)
     if not book:
-        raise HTTPException(status_code=404, detail="Book not found")
+        raise HTTPException(status_code=404, detail=BOOK_NOT_FOUND)
         
     allowed_types = {"image/jpeg", "image/png", "image/webp"}
     if file.content_type not in allowed_types:
@@ -143,18 +171,25 @@ async def upload_book_cover(
     return book
 
 
-@router.get("/{book_id}/read", response_model=BookReadResponse)
+@router.get(
+    "/{book_id}/read",
+    response_model=BookReadResponse,
+    responses={
+        403: {"description": "Book not borrowed or access revoked"},
+        404: {"description": BOOK_NOT_FOUND},
+    },
+)
 def read_book_content(
     book_id: UUID,
-    db: Session = Depends(deps.get_db),
-    current_user: User = Depends(deps.get_current_active_user),
+    db: Annotated[Session, Depends(deps.get_db)],
+    current_user: Annotated[User, Depends(deps.get_current_active_user)],
 ) -> Any:
     """
     Open a borrowed book in Reading Mode. Access is denied if not borrowed or if auto-revoked.
     """
     book = crud.book.get(db, id=book_id)
     if not book:
-        raise HTTPException(status_code=404, detail="Book not found")
+        raise HTTPException(status_code=404, detail=BOOK_NOT_FOUND)
 
     record = crud.borrow.get_active_borrow_for_book(
         db, user_id=current_user.id, book_id=book_id

@@ -40,7 +40,7 @@ export default function Register() {
         
         <form onSubmit={handleRegister} className="flex flex-col gap-8" id="register-form">
           <div className="form-group">
-            <label className="form-label">Email Address</label>
+            <label className="form-label" htmlFor="register-email">Email Address</label>
             <input 
               type="email" 
               className="input-field"
@@ -51,7 +51,7 @@ export default function Register() {
             />
           </div>
           <div className="form-group">
-            <label className="form-label">Full Name</label>
+            <label className="form-label" htmlFor="register-fullname">Full Name</label>
             <input 
               type="text" 
               className="input-field"
@@ -62,7 +62,7 @@ export default function Register() {
             />
           </div>
           <div className="form-group">
-            <label className="form-label">Password</label>
+            <label className="form-label" htmlFor="register-password">Password</label>
             <input 
               type="password" 
               className="input-field"

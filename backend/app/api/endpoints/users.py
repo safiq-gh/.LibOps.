@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -13,10 +13,15 @@ from app.schemas.user import UserCreate, UserResponse, UserUpdate
 router = APIRouter()
 
 
-@router.post("/", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/",
+    response_model=UserResponse,
+    status_code=status.HTTP_201_CREATED,
+    responses={400: {"description": "User with this email already exists"}},
+)
 def create_user(
     *,
-    db: Session = Depends(deps.get_db),
+    db: Annotated[Session, Depends(deps.get_db)],
     user_in: UserCreate,
 ) -> Any:
     """
@@ -36,7 +41,7 @@ def create_user(
 
 @router.get("/me", response_model=UserResponse)
 def read_user_me(
-    current_user: User = Depends(deps.get_current_active_user),
+    current_user: Annotated[User, Depends(deps.get_current_active_user)],
 ) -> Any:
     """
     Get current user.
@@ -47,9 +52,9 @@ def read_user_me(
 @router.put("/me", response_model=UserResponse)
 def update_user_me(
     *,
-    db: Session = Depends(deps.get_db),
+    db: Annotated[Session, Depends(deps.get_db)],
     user_in: UserUpdate,
-    current_user: User = Depends(deps.get_current_active_user),
+    current_user: Annotated[User, Depends(deps.get_current_active_user)],
 ) -> Any:
     """
     Update own user. Non-admin users cannot change their role or active status.
@@ -62,10 +67,10 @@ def update_user_me(
 
 @router.get("/", response_model=list[UserResponse])
 def read_users(
-    db: Session = Depends(deps.get_db),
+    db: Annotated[Session, Depends(deps.get_db)],
+    current_user: Annotated[User, Depends(deps.get_current_active_admin)],
     skip: int = 0,
     limit: int = 100,
-    current_user: User = Depends(deps.get_current_active_admin),
 ) -> Any:
     """
     Retrieve users. (Admin only)
@@ -74,11 +79,15 @@ def read_users(
     return users
 
 
-@router.get("/{user_id}", response_model=UserResponse)
+@router.get(
+    "/{user_id}",
+    response_model=UserResponse,
+    responses={404: {"description": "User not found"}},
+)
 def read_user_by_id(
     user_id: UUID,
-    current_user: User = Depends(deps.get_current_active_admin),
-    db: Session = Depends(deps.get_db),
+    current_user: Annotated[User, Depends(deps.get_current_active_admin)],
+    db: Annotated[Session, Depends(deps.get_db)],
 ) -> Any:
     """
     Get a specific user by id. (Admin only)

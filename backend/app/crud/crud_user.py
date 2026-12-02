@@ -1,4 +1,4 @@
-from typing import Any, Dict, Optional, Union
+from typing import Any, Optional
 
 from sqlalchemy.orm import Session
 from uuid import UUID
@@ -27,7 +27,7 @@ def create(db: Session, *, obj_in: UserCreate) -> User:
     return db_obj
 
 def update(
-    db: Session, *, db_obj: User, obj_in: Union[UserUpdate, Dict[str, Any]]
+    db: Session, *, db_obj: User, obj_in: UserUpdate | dict[str, Any]
 ) -> User:
     if isinstance(obj_in, dict):
         update_data = obj_in
