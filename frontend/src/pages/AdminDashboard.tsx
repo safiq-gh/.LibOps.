@@ -4,6 +4,17 @@ import apiClient from '../api/client';
 import Navbar from '../components/Navbar';
 import type { User } from '../types/user';
 
+interface BookItem {
+  id: string;
+  title: string;
+  author: string;
+  isbn: string;
+  available_copies: number;
+  total_copies: number;
+  cover_image_url?: string | null;
+  content?: string | null;
+}
+
 export default function AdminDashboard() {
   const [user, setUser] = useState<User | null>(null);
   const [books, setBooks] = useState<any[]>([]);
@@ -22,7 +33,7 @@ export default function AdminDashboard() {
   const [coverFile, setCoverFile] = useState<File | null>(null);
 
   // Reading content modal editor state
-  const [editingBook, setEditingBook] = useState<any | null>(null);
+  const [editingBook, setEditingBook] = useState<BookItem | null>(null);
   const [editedContent, setEditedContent] = useState('');
   const [savingContent, setSavingContent] = useState(false);
   const [editError, setEditError] = useState('');
@@ -126,7 +137,7 @@ export default function AdminDashboard() {
     }
   };
 
-  const openEditContentModal = (book: any) => {
+  const openEditContentModal = (book: BookItem) => {
     setEditingBook(book);
     setEditedContent(book.content || '');
     setEditError('');
@@ -311,9 +322,6 @@ export default function AdminDashboard() {
 
       {editingBook && (
         <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="edit-modal-title"
           style={{
             position: 'fixed',
             inset: 0,
@@ -325,8 +333,12 @@ export default function AdminDashboard() {
             zIndex: 1000,
           }}
         >
-          <div
+          <dialog
+            open
+            aria-labelledby="edit-modal-title"
             style={{
+              position: 'relative',
+              margin: 0,
               backgroundColor: 'var(--bg-color)',
               color: 'var(--text-primary)',
               border: '1px solid var(--border-dark)',
@@ -404,7 +416,7 @@ export default function AdminDashboard() {
                 </button>
               </div>
             </form>
-          </div>
+          </dialog>
         </div>
       )}
     </div>
