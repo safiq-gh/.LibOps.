@@ -56,3 +56,4 @@ pnpm-debug.log*
 
 # Misc
 *.swp
+book_covers/

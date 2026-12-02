@@ -282,7 +282,7 @@ export default function AdminDashboard() {
                       <span className="text-tertiary"> of {book.total_copies}</span>
                     </td>
                     <td>
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-4" style={{ whiteSpace: 'nowrap' }}>
                         <label className="btn btn-text text-sm text-primary" style={{ cursor: 'pointer' }}>
                           {book.cover_image_url ? 'Change Cover' : 'Add Cover'}
                           <input
@@ -295,7 +295,7 @@ export default function AdminDashboard() {
                         <button type="button" className="btn btn-text text-sm text-secondary" onClick={() => openEditContentModal(book)}>
                           Edit Text
                         </button>
-                        <button className="btn btn-text text-sm text-tertiary" onClick={() => handleDeleteBook(book.id)}>
+                        <button type="button" className="btn btn-text text-sm text-tertiary" onClick={() => handleDeleteBook(book.id)}>
                           Remove
                         </button>
                       </div>
@@ -327,8 +327,8 @@ export default function AdminDashboard() {
         >
           <div
             style={{
-              backgroundColor: 'var(--bg-primary, #ffffff)',
-              color: 'var(--text-primary, #111111)',
+              backgroundColor: 'var(--bg-color)',
+              color: 'var(--text-primary)',
               border: '1px solid var(--border-dark)',
               borderRadius: '8px',
               width: '100%',
@@ -336,12 +336,12 @@ export default function AdminDashboard() {
               maxHeight: '90vh',
               overflowY: 'auto',
               padding: '28px',
-              boxShadow: '0 20px 50px rgba(0,0,0,0.3)',
+              boxShadow: '0 20px 50px rgba(0,0,0,0.45)',
             }}
           >
             <div className="flex justify-between items-center mb-6" style={{ borderBottom: '1px solid var(--border-color)', paddingBottom: '12px' }}>
               <div>
-                <h2 id="edit-modal-title" className="mb-1" style={{ fontSize: '1.35rem' }}>
+                <h2 id="edit-modal-title" className="mb-1" style={{ fontSize: '1.35rem', color: 'var(--text-primary)' }}>
                   Edit Reading Content
                 </h2>
                 <p className="text-sm text-secondary">
@@ -350,7 +350,7 @@ export default function AdminDashboard() {
               </div>
               <button
                 type="button"
-                className="btn btn-text text-sm text-tertiary"
+                className="btn btn-text text-sm text-secondary"
                 onClick={closeEditContentModal}
               >
                 Close
@@ -361,21 +361,31 @@ export default function AdminDashboard() {
 
             <form onSubmit={handleSaveContent} className="flex flex-col gap-6">
               <div className="form-group">
-                <label className="form-label" htmlFor="edit-book-content">
+                <label className="form-label" htmlFor="edit-book-content" style={{ color: 'var(--text-secondary)' }}>
                   Book Text ({editedContent.length.toLocaleString()} characters)
                 </label>
                 <textarea
                   id="edit-book-content"
                   rows={14}
                   className="input-field"
-                  style={{ width: '100%', lineHeight: 1.65, fontFamily: 'inherit', resize: 'vertical' }}
+                  style={{
+                    width: '100%',
+                    backgroundColor: 'var(--bg-secondary)',
+                    color: 'var(--text-primary)',
+                    border: '1px solid var(--border-color)',
+                    borderRadius: '4px',
+                    padding: '14px',
+                    lineHeight: 1.65,
+                    fontFamily: 'inherit',
+                    resize: 'vertical',
+                  }}
                   placeholder="Write or paste chapters and reading content here..."
                   value={editedContent}
                   onChange={e => setEditedContent(e.target.value)}
                 />
               </div>
 
-              <div className="flex justify-end gap-4">
+              <div className="flex items-center gap-4" style={{ justifyContent: 'flex-end' }}>
                 <button
                   type="button"
                   className="btn btn-text"
