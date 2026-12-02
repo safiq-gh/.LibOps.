@@ -1,22 +1,22 @@
-# LibOps Reading Mode, Notifications & Cover Management Plan
+# LibOps Final Full-Through Audit
 
-- [x] **Step 1: Schema & Alembic Migration**
-  - Added `Status.REVOKED` to `backend/app/models/enums.py`.
-  - Added `Book.content` (`Text`, nullable) to `backend/app/models/books.py`.
-  - Added Alembic migration `b2c8f4e19a10_add_book_content_and_revoked_status.py` (verified against PostgreSQL).
+- [x] **Step 1: Audit git hygiene, secrets, scripts & configs**
+  - Confirmed 0 tracked `.env`, `tfstate`, secrets, keys, `book_covers/`, or `coverage.xml` files.
+  - Added `.gitattributes` enforcing `eol=lf` on `*.sh`, `Caddyfile`, and `Jenkinsfile` (after detecting CRLF on `start-jenkins.sh` and `01-init-sonarqube.sh`).
+  - Added `*.tfvars` to `.gitignore` so Terraform variables/IPs aren't accidentally committed.
+  - Verified `hasCRLF=False` and `bash -n` / `sh -n` across all shell scripts.
 
-- [x] **Step 2: Backend Reading, Notifications & Auto-Revoke Logic**
-  - Updated `schemas/book.py` and `schemas/borrow.py` with `content`, `BookReadResponse`, `days_remaining`, and `notification_status`.
-  - Added `reconcile_overdue_borrows` (3-day grace period) and `get_active_borrow_for_book` in `crud/crud_borrow.py`.
-  - Added `GET /api/v1/books/{book_id}/read` and `GET /api/v1/borrow/notifications`.
+- [x] **Step 2: Audit backend code, Alembic migrations & test coverage**
+  - Verified single Alembic head `b2c8f4e19a10`.
+  - Verified `uv run ruff check .` (`All checks passed!`) and `uv run pytest --cov=app --cov-report=term-missing -v` (`8 passed`, **92%** coverage).
 
-- [x] **Step 3: Backend Tests**
-  - Added `backend/tests/api/test_reading.py` covering borrow-gated reading, due-soon/overdue notifications, and automatic revocation after grace period.
+- [x] **Step 3: Audit frontend lint, build, Nginx & UI**
+  - Verified `npm run lint` (`0 warnings, 0 errors` on 14 files), `npx tsc --noEmit`, and `npm run build` (`✓ built in 150ms`).
 
-- [x] **Step 4: Frontend UI (Reading Mode, Notifications & Cover Upload)**
-  - Added `frontend/src/pages/ReadBook.tsx`, `frontend/src/components/BorrowNotifications.tsx`, and `/books/:bookId/read` route.
-  - Updated `Books.tsx`, `BorrowHistory.tsx`, `Dashboard.tsx`, and `AdminDashboard.tsx`.
+- [x] **Step 4: Audit Docker Compose, Caddy, Jenkins, SonarQube, Terraform & docs**
+  - Verified `docker compose config --quiet`, `docker compose -f docker-compose.prod.yml config --quiet`, `caddy validate` (`Valid configuration`), and `terraform validate` (`Success!`).
+  - Updated `README.md` with selective container startup, `seed_books.py`, Reading Mode/notifications/auto-revoke, and Caddy/DuckDNS HTTPS deployment.
 
-- [x] **Step 5: Verification**
-  - `scripts/quality.sh --skip-trivy`: Ruff passed, 6/6 Pytest passed, `oxlint` 0 errors, Vite build passed.
-  - Docker Compose `backend` & `frontend` rebuilt cleanly and Alembic upgraded `a1aa643b2e00 -> b2c8f4e19a10` on PostgreSQL.
+- [x] **Step 5: Live production verification**
+  - `https://my-libops.duckdns.org/` -> HTTP 200
+  - `https://my-libops.duckdns.org/api/v1/books/` -> HTTP 200 (`12` books)

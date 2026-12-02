@@ -31,6 +31,19 @@ docker compose up -d --build
 - **Jenkins:** http://localhost:8081
 - **SonarQube:** http://localhost:9000 (initial default login on a fresh DB: `admin` / `admin`)
 
+### Selective Container Startup
+You only need to run the containers for your current task:
+- **CI/CD only (`git push` -> Jenkins -> SonarQube):** `docker compose up -d db jenkins sonarqube`
+- **Local app testing only:** `docker compose up -d db backend frontend`
+- **Manual code hot-reload:** `docker compose up -d db`
+- **Stop everything local (EC2 stays live):** `docker compose stop`
+
+### Seed 10 Sample Books + Reading Content
+```bash
+docker exec libops_backend python -m scripts.seed_books
+```
+*(In production on EC2, run against `libops_backend_prod`.)*
+
 ### Stop or Reset the Stack
 ```bash
 # Stop containers (preserve data)
@@ -98,7 +111,7 @@ bash scripts/start-jenkins.sh
 
 ## Production Deployment & Infrastructure
 
-Production runs via [docker-compose.prod.yml](docker-compose.prod.yml) (Nginx serves port `80` and proxies `/api/` and `/static/` to `backend:8000`):
+Production runs via [docker-compose.prod.yml](docker-compose.prod.yml) with [Caddyfile](Caddyfile) (`Caddy` handles ports `80`/`443` and automatic Let's Encrypt HTTPS, forwarding to Nginx `frontend:80` which proxies `/api/` and `/static/` to `backend:8000`):
 
 1. Configure `.env` in the root directory:
    ```env
@@ -108,14 +121,21 @@ Production runs via [docker-compose.prod.yml](docker-compose.prod.yml) (Nginx se
    SECRET_KEY=generate_a_random_32_char_string
    S3_BUCKET=libops-book-covers
    AWS_REGION=us-east-1
+   DOMAIN_NAME=your-subdomain.duckdns.org
    DOCKER_IMAGE_BACKEND=isshin693/libops-backend
    DOCKER_IMAGE_FRONTEND=isshin693/libops-frontend
    ```
+   *(Leave `DOMAIN_NAME=:80` if serving over plain HTTP by IP without TLS.)*
 
 2. Deploy with Compose or [scripts/deploy.sh](scripts/deploy.sh):
    ```bash
    docker compose -f docker-compose.prod.yml up -d
    ```
+
+## Key Features
+- **Catalog & Covers:** Admin dashboard (`/admin`) supports creating books, editing reading text via an in-page modal, and uploading covers (stored in AWS S3 in production or `/static/covers/` locally).
+- **Borrow-Gated Reading Mode (`/books/:id/read`):** Readers can open books only while actively borrowed, with customizable font size and `Paper` / `Sepia` / `Night` themes.
+- **Due Notifications & Auto-Revoke:** Alerts readers when books are due within 2 days or overdue, and automatically revokes access (restoring available copies) once `due_date + 3 days` passes.
 
 AWS infrastructure definitions (`VPC`, `EC2`, `IAM`, `S3`, `CloudWatch`) live under `terraform/`.
 
