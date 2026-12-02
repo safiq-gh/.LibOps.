@@ -21,6 +21,12 @@ export default function AdminDashboard() {
   const [content, setContent] = useState('');
   const [coverFile, setCoverFile] = useState<File | null>(null);
 
+  // Reading content modal editor state
+  const [editingBook, setEditingBook] = useState<any | null>(null);
+  const [editedContent, setEditedContent] = useState('');
+  const [savingContent, setSavingContent] = useState(false);
+  const [editError, setEditError] = useState('');
+
   useEffect(() => {
     apiClient.get('/users/me')
       .then(res => {
@@ -120,16 +126,32 @@ export default function AdminDashboard() {
     }
   };
 
-  const handleEditContent = async (book: any) => {
-    const updated = window.prompt(`Reading text for "${book.title}":`, book.content || '');
-    if (updated === null) return;
+  const openEditContentModal = (book: any) => {
+    setEditingBook(book);
+    setEditedContent(book.content || '');
+    setEditError('');
+  };
+
+  const closeEditContentModal = () => {
+    setEditingBook(null);
+    setEditedContent('');
+    setEditError('');
+  };
+
+  const handleSaveContent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingBook) return;
+    setSavingContent(true);
+    setEditError('');
     try {
-      await apiClient.put(`/books/${book.id}`, { content: updated });
+      await apiClient.put(`/books/${editingBook.id}`, { content: editedContent });
       const res = await apiClient.get('/books/');
       setBooks(res.data);
-      alert('Reading content updated!');
+      closeEditContentModal();
     } catch (err: any) {
-      alert(err.response?.data?.detail || 'Failed to update reading content');
+      setEditError(err.response?.data?.detail || 'Failed to update reading content');
+    } finally {
+      setSavingContent(false);
     }
   };
 
@@ -270,7 +292,7 @@ export default function AdminDashboard() {
                             onChange={e => handleUploadExistingCover(book.id, e.target.files ? e.target.files[0] : null)}
                           />
                         </label>
-                        <button className="btn btn-text text-sm text-secondary" onClick={() => handleEditContent(book)}>
+                        <button type="button" className="btn btn-text text-sm text-secondary" onClick={() => openEditContentModal(book)}>
                           Edit Text
                         </button>
                         <button className="btn btn-text text-sm text-tertiary" onClick={() => handleDeleteBook(book.id)}>
@@ -286,6 +308,95 @@ export default function AdminDashboard() {
         </div>
 
       </main>
+
+      {editingBook && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="edit-modal-title"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.65)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '24px',
+            zIndex: 1000,
+          }}
+        >
+          <div
+            style={{
+              backgroundColor: 'var(--bg-primary, #ffffff)',
+              color: 'var(--text-primary, #111111)',
+              border: '1px solid var(--border-dark)',
+              borderRadius: '8px',
+              width: '100%',
+              maxWidth: '760px',
+              maxHeight: '90vh',
+              overflowY: 'auto',
+              padding: '28px',
+              boxShadow: '0 20px 50px rgba(0,0,0,0.3)',
+            }}
+          >
+            <div className="flex justify-between items-center mb-6" style={{ borderBottom: '1px solid var(--border-color)', paddingBottom: '12px' }}>
+              <div>
+                <h2 id="edit-modal-title" className="mb-1" style={{ fontSize: '1.35rem' }}>
+                  Edit Reading Content
+                </h2>
+                <p className="text-sm text-secondary">
+                  {editingBook.title} &middot; by {editingBook.author}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="btn btn-text text-sm text-tertiary"
+                onClick={closeEditContentModal}
+              >
+                Close
+              </button>
+            </div>
+
+            {editError && <div className="alert alert-danger mb-4">{editError}</div>}
+
+            <form onSubmit={handleSaveContent} className="flex flex-col gap-6">
+              <div className="form-group">
+                <label className="form-label" htmlFor="edit-book-content">
+                  Book Text ({editedContent.length.toLocaleString()} characters)
+                </label>
+                <textarea
+                  id="edit-book-content"
+                  rows={14}
+                  className="input-field"
+                  style={{ width: '100%', lineHeight: 1.65, fontFamily: 'inherit', resize: 'vertical' }}
+                  placeholder="Write or paste chapters and reading content here..."
+                  value={editedContent}
+                  onChange={e => setEditedContent(e.target.value)}
+                />
+              </div>
+
+              <div className="flex justify-end gap-4">
+                <button
+                  type="button"
+                  className="btn btn-text"
+                  onClick={closeEditContentModal}
+                  disabled={savingContent}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="btn"
+                  id="btn-save-book-content"
+                  disabled={savingContent}
+                >
+                  {savingContent ? 'Saving...' : 'Save Content'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
