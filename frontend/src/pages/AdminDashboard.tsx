@@ -18,6 +18,7 @@ export default function AdminDashboard() {
   const [category, setCategory] = useState('');
   const [publishedYear, setPublishedYear] = useState<number>(new Date().getFullYear());
   const [copies, setCopies] = useState(1);
+  const [content, setContent] = useState('');
   const [coverFile, setCoverFile] = useState<File | null>(null);
 
   useEffect(() => {
@@ -50,6 +51,7 @@ export default function AdminDashboard() {
         isbn,
         publisher,
         category,
+        content: content || undefined,
         published_year: publishedYear,
         total_copies: copies,
         available_copies: copies
@@ -76,6 +78,7 @@ export default function AdminDashboard() {
       setCategory('');
       setPublishedYear(new Date().getFullYear());
       setCopies(1);
+      setContent('');
       setCoverFile(null);
       // Reset file input value
       const fileInput = document.getElementById('cover-file-input') as HTMLInputElement;
@@ -98,6 +101,35 @@ export default function AdminDashboard() {
       setBooks(res.data);
     } catch (err: any) {
       alert(err.response?.data?.detail || 'Failed to delete book');
+    }
+  };
+
+  const handleUploadExistingCover = async (bookId: string, file: File | null) => {
+    if (!file) return;
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      await apiClient.post(`/books/${bookId}/cover`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      const res = await apiClient.get('/books/');
+      setBooks(res.data);
+      alert('Cover image updated!');
+    } catch (err: any) {
+      alert(err.response?.data?.detail || 'Failed to upload cover');
+    }
+  };
+
+  const handleEditContent = async (book: any) => {
+    const updated = window.prompt(`Reading text for "${book.title}":`, book.content || '');
+    if (updated === null) return;
+    try {
+      await apiClient.put(`/books/${book.id}`, { content: updated });
+      const res = await apiClient.get('/books/');
+      setBooks(res.data);
+      alert('Reading content updated!');
+    } catch (err: any) {
+      alert(err.response?.data?.detail || 'Failed to update reading content');
     }
   };
 
@@ -153,6 +185,17 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
+              <div className="form-group">
+                <label className="form-label">Reading Content (Optional)</label>
+                <textarea
+                  rows={4}
+                  placeholder="Paste chapters or reading text for Reading Mode..."
+                  className="input-field"
+                  value={content}
+                  onChange={e => setContent(e.target.value)}
+                />
+              </div>
+
               <div className="form-group mt-4 mb-4">
                 <label className="form-label" htmlFor="cover-file-input">Cover Image (Optional)</label>
                 <input 
@@ -201,7 +244,7 @@ export default function AdminDashboard() {
                   <th>Title</th>
                   <th>Author</th>
                   <th>Status</th>
-                  <th style={{ width: '120px' }}>Actions</th>
+                  <th style={{ width: '260px' }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -216,9 +259,23 @@ export default function AdminDashboard() {
                       <span className="text-tertiary"> of {book.total_copies}</span>
                     </td>
                     <td>
-                      <button className="btn btn-text text-sm text-tertiary" onClick={() => handleDeleteBook(book.id)}>
-                        Remove
-                      </button>
+                      <div className="flex items-center gap-3">
+                        <label className="btn btn-text text-sm text-primary" style={{ cursor: 'pointer' }}>
+                          {book.cover_image_url ? 'Change Cover' : 'Add Cover'}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            style={{ display: 'none' }}
+                            onChange={e => handleUploadExistingCover(book.id, e.target.files ? e.target.files[0] : null)}
+                          />
+                        </label>
+                        <button className="btn btn-text text-sm text-secondary" onClick={() => handleEditContent(book)}>
+                          Edit Text
+                        </button>
+                        <button className="btn btn-text text-sm text-tertiary" onClick={() => handleDeleteBook(book.id)}>
+                          Remove
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}

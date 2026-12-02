@@ -5,6 +5,7 @@ import Dashboard from './pages/Dashboard';
 import Books from './pages/Books';
 import BorrowHistory from './pages/BorrowHistory';
 import AdminDashboard from './pages/AdminDashboard';
+import ReadBook from './pages/ReadBook';
 
 function App() {
   return (
@@ -15,6 +16,7 @@ function App() {
         <Route path="/register" element={<Register />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/books" element={<Books />} />
+        <Route path="/books/:bookId/read" element={<ReadBook />} />
         <Route path="/history" element={<BorrowHistory />} />
         <Route path="/admin" element={<AdminDashboard />} />
       </Routes>

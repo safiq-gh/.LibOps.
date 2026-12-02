@@ -40,3 +40,12 @@ def client() -> Generator:
     # Drop tables after test to ensure clean state
     Base.metadata.drop_all(bind=engine)
     app.dependency_overrides.clear()
+
+
+@pytest.fixture(scope="function")
+def db() -> Generator:
+    session = TestingSessionLocal()
+    try:
+        yield session
+    finally:
+        session.close()

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import apiClient from '../api/client';
 import Navbar from '../components/Navbar';
+import BorrowNotifications from '../components/BorrowNotifications';
 import type { User } from '../types/user';
 
 export default function BorrowHistory() {
@@ -36,6 +37,7 @@ export default function BorrowHistory() {
     <div>
       <Navbar user={user} />
       <main className="container max-w-md" style={{ maxWidth: '800px' }}>
+        <BorrowNotifications records={history} />
         <h1 className="mb-12">Reading History</h1>
         
         {history.length === 0 ? (
@@ -58,21 +60,40 @@ export default function BorrowHistory() {
                   </div>
                 </div>
                 
-                <div className="mt-6 md:mt-0 flex flex-col items-start md:items-end min-w-[140px]">
-                  {record.returned_at ? (
+                <div className="mt-6 md:mt-0 flex flex-col items-start md:items-end min-w-[160px] gap-2">
+                  {record.status === 'revoked' ? (
+                    <p className="text-sm text-danger italic">
+                      Auto-Revoked on {new Date(record.returned_at).toLocaleDateString()}
+                    </p>
+                  ) : record.returned_at ? (
                     <p className="text-sm text-secondary italic">
                       Returned on {new Date(record.returned_at).toLocaleDateString()}
                     </p>
                   ) : (
                     <>
-                      <p className="text-sm text-primary font-medium mb-3">Reading</p>
-                      <button 
-                        className="btn btn-sm" 
-                        onClick={() => handleReturn(record.id)}
-                        id={`btn-return-${record.id}`}
-                      >
-                        Return Book
-                      </button>
+                      <p className="text-sm text-primary font-medium">
+                        {record.notification_status === 'overdue'
+                          ? 'Overdue (Grace Period)'
+                          : record.notification_status === 'due_soon'
+                          ? `Due in ${record.days_remaining}d`
+                          : 'Reading'}
+                      </p>
+                      <div className="flex gap-2">
+                        <Link
+                          to={`/books/${record.book.id}/read`}
+                          className="btn btn-sm"
+                          id={`btn-read-${record.id}`}
+                        >
+                          Read Now
+                        </Link>
+                        <button 
+                          className="btn btn-sm" 
+                          onClick={() => handleReturn(record.id)}
+                          id={`btn-return-${record.id}`}
+                        >
+                          Return Book
+                        </button>
+                      </div>
                     </>
                   )}
                 </div>

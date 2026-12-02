@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Optional
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import CheckConstraint, Text
 from app.db.base import Base
@@ -28,6 +28,7 @@ class Book(UUIDMixin, TimeMixin, Base):
     publisher: Mapped[str] = mapped_column(nullable=False)
     category: Mapped[str] = mapped_column(nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=True)
+    content: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     published_year: Mapped[int] = mapped_column(nullable=False)
     cover_image_url: Mapped[str] = mapped_column(nullable=True)
     total_copies: Mapped[int] = mapped_column(nullable=False)

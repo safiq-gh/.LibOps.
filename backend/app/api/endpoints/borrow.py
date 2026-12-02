@@ -7,7 +7,11 @@ from sqlalchemy.orm import Session
 from app import crud
 from app.api import deps
 from app.models.user import User
-from app.schemas.borrow import BorrowRecordCreate, BorrowRecordResponse
+from app.schemas.borrow import (
+    BorrowRecordCreate,
+    BorrowRecordResponse,
+    compute_borrow_notification,
+)
 
 router = APIRouter()
 
@@ -52,6 +56,23 @@ def read_my_borrow_history(
     """
     records = crud.borrow.get_multi_by_user(db=db, user_id=current_user.id, skip=skip, limit=limit)
     return records
+
+
+@router.get("/notifications", response_model=list[BorrowRecordResponse])
+def read_my_borrow_notifications(
+    db: Session = Depends(deps.get_db),
+    current_user: User = Depends(deps.get_current_active_user),
+) -> Any:
+    """
+    Return due-soon, overdue, and recently revoked borrow records for the current user.
+    """
+    records = crud.borrow.get_multi_by_user(db=db, user_id=current_user.id, limit=100)
+    return [
+        r
+        for r in records
+        if compute_borrow_notification(r.status, r.due_date)[1]
+        in {"due_soon", "overdue", "revoked"}
+    ]
 
 
 @router.get("/", response_model=list[BorrowRecordResponse])

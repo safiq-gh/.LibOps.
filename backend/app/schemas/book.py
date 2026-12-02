@@ -10,6 +10,7 @@ class BookBase(BaseModel):
     publisher: str
     category: str
     description: Optional[str] = None
+    content: Optional[str] = None
     published_year: int = Field(gt=0)
     cover_image_url: Optional[str] = None
     total_copies: int = Field(ge=0)
@@ -29,6 +30,7 @@ class BookUpdate(BaseModel):
     publisher: Optional[str] = None
     category: Optional[str] = None
     description: Optional[str] = None
+    content: Optional[str] = None
     published_year: Optional[int] = Field(None, gt=0)
     cover_image_url: Optional[str] = None
     total_copies: Optional[int] = Field(None, ge=0)
@@ -41,3 +43,16 @@ class BookResponse(BookBase):
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class BookReadResponse(BaseModel):
+    id: UUID
+    title: str
+    author: str
+    cover_image_url: Optional[str] = None
+    content: Optional[str] = None
+    record_id: UUID
+    due_date: datetime
+    days_remaining: int
+    notification_status: str
+    grace_period_days: int

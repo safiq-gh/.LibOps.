@@ -6,8 +6,10 @@ from sqlalchemy.orm import Session
 
 from app import crud
 from app.api import deps
+from app.models.enums import Status
 from app.models.user import User
-from app.schemas.book import BookCreate, BookResponse, BookUpdate
+from app.schemas.book import BookCreate, BookReadResponse, BookResponse, BookUpdate
+from app.schemas.borrow import compute_borrow_notification
 from app.utils.storage import storage_service
 
 router = APIRouter()
@@ -22,6 +24,7 @@ def read_books(
     """
     Retrieve books.
     """
+    crud.borrow.reconcile_overdue_borrows(db)
     books = crud.book.get_multi(db, skip=skip, limit=limit)
     return books
 
@@ -138,4 +141,51 @@ async def upload_book_cover(
     # Update book cover URL
     book = crud.book.update(db, db_obj=book, obj_in={"cover_image_url": cover_url})
     return book
+
+
+@router.get("/{book_id}/read", response_model=BookReadResponse)
+def read_book_content(
+    book_id: UUID,
+    db: Session = Depends(deps.get_db),
+    current_user: User = Depends(deps.get_current_active_user),
+) -> Any:
+    """
+    Open a borrowed book in Reading Mode. Access is denied if not borrowed or if auto-revoked.
+    """
+    book = crud.book.get(db, id=book_id)
+    if not book:
+        raise HTTPException(status_code=404, detail="Book not found")
+
+    record = crud.borrow.get_active_borrow_for_book(
+        db, user_id=current_user.id, book_id=book_id
+    )
+    if not record:
+        latest = crud.borrow.get_latest_borrow_for_book(
+            db, user_id=current_user.id, book_id=book_id
+        )
+        if latest and latest.status == Status.REVOKED:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access to this book was automatically revoked after the return grace period expired.",
+            )
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You must borrow this book before opening Reading Mode.",
+        )
+
+    days_remaining, notification_status = compute_borrow_notification(
+        record.status, record.due_date
+    )
+    return BookReadResponse(
+        id=book.id,
+        title=book.title,
+        author=book.author,
+        cover_image_url=book.cover_image_url,
+        content=book.content,
+        record_id=record.id,
+        due_date=record.due_date,
+        days_remaining=days_remaining,
+        notification_status=notification_status,
+        grace_period_days=crud.borrow.REVOKE_GRACE_DAYS,
+    )
 

@@ -10,3 +10,4 @@ class UserRole(str, Enum):
 class Status(str, Enum):
     RETURNED = "returned"
     BORROWED = "borrowed"
+    REVOKED = "revoked"
