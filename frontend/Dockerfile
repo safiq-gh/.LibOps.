@@ -9,6 +9,8 @@ RUN npm install
 
 # Copy application source code and build
 COPY . .
+ARG VITE_API_URL=/api/v1
+ENV VITE_API_URL=$VITE_API_URL
 RUN npm run build
 
 # Step 2: Serve with Nginx

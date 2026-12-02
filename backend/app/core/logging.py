@@ -1,4 +1,5 @@
 import logging
+import sys
 import watchtower
 import boto3
 from app.core.config import settings
@@ -6,6 +7,11 @@ from app.core.config import settings
 def setup_logging():
     logging.basicConfig(level=logging.INFO)
     logger = logging.getLogger("libops")
+
+    # Skip CloudWatch during pytest runs to avoid blocking on network calls
+    if "pytest" in sys.modules:
+        logger.info("Pytest detected. CloudWatch logging disabled.")
+        return logger
 
     # If AWS credentials are set, attach CloudWatch handler
     if settings.aws_access_key_id and settings.aws_secret_access_key:

@@ -28,8 +28,10 @@ DB_USER=appuser
 DB_PASSWORD=$(openssl rand -hex 12)
 DB_NAME=libops
 SECRET_KEY=$(openssl rand -hex 32)
-DOCKER_IMAGE_BACKEND=safiq-gh/libops-backend
-DOCKER_IMAGE_FRONTEND=safiq-gh/libops-frontend
+S3_BUCKET=libops-book-covers
+AWS_REGION=us-east-1
+DOCKER_IMAGE_BACKEND=isshin693/libops-backend
+DOCKER_IMAGE_FRONTEND=isshin693/libops-frontend
 EOT
     echo ".env file generated. Please review credentials inside: $ENV_FILE"
 fi

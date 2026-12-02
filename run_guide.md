@@ -1,94 +1,143 @@
 # LibOps Run Guide
 
-This guide covers how to run LibOps in different environments: Local Development, Production, and how to interact with your automated CI pipeline.
+This guide covers running LibOps locally, resetting and operating Jenkins + SonarQube, running quality checks end-to-end, and deploying to production.
 
 ---
 
-## 1. Local Development (Docker — Recommended)
+## 1. Local Development (Docker Compose — Recommended)
 
-The easiest way to run the entire stack (PostgreSQL, FastAPI Backend, and React Frontend) locally is using Docker Compose.
+### Prerequisites
+- Docker Desktop running
+- Ensure the external `jenkins_home` volume exists before the first Compose run:
+  ```bash
+  docker volume create jenkins_home
+  ```
 
-### Start the Stack
-From the root of your project (`e:\LibOps`), run:
+### Start the Full Stack
+From `e:\LibOps`, run:
 ```bash
-docker-compose up -d --build
+docker compose up -d --build
 ```
 
-### Access the Application
-- **Frontend:** http://localhost:5174
+What happens automatically on startup:
+1. `libops_db` (`postgres:15-alpine`) initializes both the `libops` application database and the `sonarqube` database/user via `scripts/postgres-init/01-init-sonarqube.sh`.
+2. `libops_backend` waits until Postgres is healthy, runs `alembic upgrade head`, and starts Uvicorn on port `8000`.
+3. `libops_frontend` serves the React SPA on port `5174` and proxies `/api/` and `/static/` to `backend:8000` via `frontend/nginx.conf`.
+4. `libops_jenkins` and `libops_sonarqube` start attached to the shared `libops_net` bridge network.
+
+### Service URLs
+- **Frontend (Nginx):** http://localhost:5174
 - **Backend API:** http://localhost:8000
-- **API Documentation (Swagger):** http://localhost:8000/api/v1/docs
+- **Health Check:** http://localhost:8000/health
+- **Swagger UI:** http://localhost:8000/docs
+- **Jenkins:** http://localhost:8081
+- **SonarQube:** http://localhost:9000
 
-### Stop the Stack
+### Stop or Wipe the Stack
 ```bash
-docker-compose down
+# Stop and remove containers (preserves DB and SonarQube volumes)
+docker compose down
+
+# Wipe Postgres + SonarQube volumes and start fresh (external jenkins_home is preserved)
+docker compose down -v
+docker compose up -d --build
 ```
-*(If you want to wipe the database clean, add `-v` to the down command).*
+> **Note:** On a fresh volume wipe, SonarQube runs initial database migrations for ~30–60 seconds. During that window `http://localhost:9000/api/system/status` reports `STARTING` before transitioning to `UP`.
 
 ---
 
-## 2. Local Development (Manual / Without Docker)
+## 2. Local Development (Manual Hot-Reload)
 
-If you are actively editing code and want hot-reloading without rebuilding containers, you can run the services natively. You will still need a database running.
+1. **Start PostgreSQL:**
+   ```powershell
+   docker compose up -d db
+   ```
 
-**Step 1: Start just the database**
-```bash
-docker-compose up -d db
-```
+2. **Start the Backend (`e:\LibOps\backend`):**
+   ```powershell
+   uv run alembic upgrade head
+   uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+   ```
+   - **Windows Port `8000` Note:** If Windows blocks binding port `8000` with `[WinError 10013]`, stop any conflicting Docker backend container or run on `--port 8001` and set `$env:VITE_API_URL = "http://localhost:8001/api/v1"` before running Vite.
 
-**Step 2: Run the Backend**
-Open a terminal in the `backend/` directory:
-```bash
-uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
-```
-
-**Step 3: Run the Frontend**
-Open a separate terminal in the `frontend/` directory:
-```bash
-npm run dev
-```
+3. **Start the Frontend (`e:\LibOps\frontend`):**
+   ```powershell
+   npm install
+   npm run dev
+   ```
+   Open `http://localhost:5173`.
 
 ---
 
-## 3. Production Deployment
+## 3. Quality Checks & CI/CD Pipeline
 
-Production uses `docker-compose.prod.yml` which requires strict security configurations. 
+### Local Quality Checks (`scripts/quality.sh`)
+- **Backend Ruff + Pytest + Frontend Lint/Build (without Trivy):**
+  - **Linux / Git Bash on Windows:**
+    ```bash
+    bash scripts/quality.sh --skip-trivy
+    ```
+    *(On Windows, use Git Bash at `"C:\Program Files\Git\bin\bash.exe"` rather than WSL `bash.exe` unless `uv` is also installed inside WSL.)*
+  - **PowerShell (step-by-step):**
+    ```powershell
+    cd e:\LibOps\backend; uv run ruff check .; uv run pytest -v
+    cd e:\LibOps\frontend; npm run lint; npm run build
+    ```
+- **With Trivy Image Scan** (after images are built):
+  ```bash
+  bash scripts/quality.sh
+  ```
 
-> [!WARNING]
-> Do not use `common passwords` or default keys in production!
+### Jenkins & SonarQube Operations
+- **Starting Jenkins via Compose (recommended):** `docker compose up -d jenkins`
+- **Starting Jenkins standalone:** `bash scripts/start-jenkins.sh` (automatically ensures the `libops_net` network exists and removes stale `jenkins` / `libops_jenkins` containers).
+- **Required Jenkins Credentials (`Manage Jenkins -> Credentials`):**
+  - `libops-env` (Secret file -> copied to `backend/.env`)
+  - `sonarqube-token` (Secret text -> SonarQube user token)
+  - `docker-hub-credentials` (Username/password -> Docker Hub push)
+- **After a `docker compose down -v` Reset:**
+  1. Wait until SonarQube (`http://localhost:9000/api/system/status`) returns `UP`.
+  2. Sign in to SonarQube with the fresh default credentials `admin` / `admin` and set a new password when prompted.
+  3. Generate a new User Token in SonarQube (**My Account -> Security -> Tokens**) and update the `sonarqube-token` credential in Jenkins.
+  4. Re-add the SonarQube Webhook (**Administration -> Configuration -> Webhooks -> Create**) pointing to `http://jenkins:8080/sonarqube-webhook/` so `waitForQualityGate` receives completion callbacks.
+  5. Note that the `LibOps-Pipeline` Jenkins job checks out `Jenkinsfile` from `https://github.com/safiq-gh/.LibOps..git` (`*/main`); commit and push local changes before running a remote SCM pipeline build.
 
-**Step 1: Generate a `.env` file**
-Create a `.env` file in the root of the project with secure credentials:
+---
+
+## 4. Production Deployment & Terraform
+
+### Production `.env`
+Create `.env` on the production host (do **not** use development defaults):
 ```env
 DB_USER=appuser
 DB_PASSWORD=your_super_secret_password
 DB_NAME=libops
 SECRET_KEY=generate_a_random_32_char_string
+S3_BUCKET=libops-book-covers
+AWS_REGION=us-east-1
 DOCKER_IMAGE_BACKEND=isshin693/libops-backend
 DOCKER_IMAGE_FRONTEND=isshin693/libops-frontend
 ```
 
-**Step 2: Run the Production Stack**
+### Start Production Stack
 ```bash
-docker-compose -f docker-compose.prod.yml up -d
+docker compose -f docker-compose.prod.yml up -d
+```
+- Frontend Nginx listens on port `80` and proxies `/api/` and `/static/` internally to `backend:8000` (matching `terraform/security.tf` ingress on ports `22` and `80`).
+- `scripts/deploy.sh` pulls `origin/main`, generates a starter `.env` with `isshin693/libops-*` image names if absent, pulls production images, and starts `docker-compose.prod.yml`.
+
+### Terraform Validation (`e:\LibOps\terraform`)
+```powershell
+cd e:\LibOps\terraform
+terraform validate
 ```
 
 ---
 
-## 4. Quality Assurance & Testing
+## 5. End-to-End Audit Fixes & Verified Status
 
-You have an automated script to format code, run tests, and check for security vulnerabilities.
-
-### Run Local Checks
-From any directory, you can run the quality script:
-```bash
-bash scripts/quality.sh
-```
-
-### Jenkins CI Automation
-If you need to start your customized Jenkins server to run automated pipelines:
-```bash
-bash scripts/start-jenkins.sh
-```
-- Access Jenkins at: http://localhost:8080
-- It automatically has Python, `uv`, Docker, and Trivy pre-configured to run your `Jenkinsfile`.
+### Key Fixes Applied
+- **Automated SonarQube DB Initialization:** Added [scripts/postgres-init/01-init-sonarqube.sh](scripts/postgres-init/01-init-sonarqube.sh) and mounted `/docker-entrypoint-initdb.d` in `docker-compose.yml` so fresh Postgres boots always create the `sonarqube` role and database.
+- **Nginx Reverse Proxy & Cover Asset Routing:** Configured `location ^~ /api/` and `location ^~ /static/` in [frontend/nginx.conf](frontend/nginx.conf), set `ARG VITE_API_URL=/api/v1` in [frontend/Dockerfile](frontend/Dockerfile), and parameterized `BACKEND_URL` in [docker-compose.prod.yml](docker-compose.prod.yml).
+- **CI Pipeline Ordering & Hygiene:** Updated [Jenkinsfile](Jenkinsfile) so `Docker Build` runs before `Vulnerability Scan` (`trivy image ...:${BUILD_ID}`), enhanced [scripts/quality.sh](scripts/quality.sh) with `--skip-trivy` and frontend checks, added `.dockerignore` files in `backend/` and `frontend/`, and excluded `__pycache__`/`*.pyc` in [sonar-project.properties](sonar-project.properties).
+- **Script & Infra Alignment:** Attached `scripts/start-jenkins.sh` to `libops_net` (with explicit `name: libops_net` in `docker-compose.yml`), aligned `scripts/deploy.sh` image names to `isshin693/libops-*`, disabled CloudWatch handler attachment during `pytest` in `backend/app/core/logging.py`, and declared the `random` provider in `terraform/main.tf`.

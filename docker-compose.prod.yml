@@ -28,6 +28,9 @@ services:
       - SECRET_KEY=${SECRET_KEY}
       - ALGORITHM=HS256
       - ACCESS_TOKEN_EXPIRE_MINUTES=60
+      - BACKEND_URL=${BACKEND_URL:-}
+      - S3_BUCKET=${S3_BUCKET:-libops-book-covers}
+      - AWS_REGION=${AWS_REGION:-us-east-1}
     ports:
       - "8000:8000"
     depends_on:

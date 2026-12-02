@@ -6,6 +6,11 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$PROJECT_ROOT"
 
+SKIP_TRIVY="${SKIP_TRIVY:-false}"
+if [ "${1:-}" = "--skip-trivy" ]; then
+    SKIP_TRIVY="true"
+fi
+
 echo "====================================="
 echo "   LibOps Quality Assurance Checks   "
 echo "====================================="
@@ -22,17 +27,28 @@ echo "Pytest passed!"
 cd ..
 
 echo ""
-echo "[3/4] Running Trivy Vulnerability Scanner (Backend Image)..."
-# Assuming Docker images are built as libops-backend / libops-frontend
-# You must install Trivy locally or run via docker
-if command -v trivy &> /dev/null; then
-    trivy image libops-backend
+echo "[3/4] Running Frontend Lint & Build Check..."
+if command -v npm &> /dev/null && [ -d "frontend/node_modules" ]; then
+    cd frontend
+    npm run lint
+    npm run build
+    cd ..
+    echo "Frontend lint and build passed!"
+else
+    echo "npm or frontend/node_modules not available locally; frontend build will be validated in Docker."
+fi
+
+echo ""
+echo "[4/4] Running Trivy Vulnerability Scanner..."
+if [ "$SKIP_TRIVY" = "true" ]; then
+    echo "Skipping Trivy image scan (--skip-trivy)."
+elif command -v trivy &> /dev/null; then
+    trivy image "${DOCKER_IMAGE_BACKEND:-isshin693/libops-backend}"
     echo ""
-    echo "[4/4] Running Trivy Vulnerability Scanner (Frontend Image)..."
-    trivy image libops-frontend
+    trivy image "${DOCKER_IMAGE_FRONTEND:-isshin693/libops-frontend}"
 else
     echo "Trivy is not installed locally. Skipping image scan."
-    echo "To scan, run: docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy image libops-backend"
+    echo "To scan, run: docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy image ${DOCKER_IMAGE_BACKEND:-isshin693/libops-backend}"
 fi
 
 echo ""

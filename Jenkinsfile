@@ -28,7 +28,7 @@ pipeline {
             steps {
                 sh '''
                 chmod +x scripts/quality.sh
-                ./scripts/quality.sh
+                ./scripts/quality.sh --skip-trivy
                 '''
             }
         }
@@ -53,6 +53,13 @@ pipeline {
             steps {
                 sh "docker build -t ${DOCKER_IMAGE_BACKEND}:${env.BUILD_ID} -t ${DOCKER_IMAGE_BACKEND}:latest ./backend"
                 sh "docker build -t ${DOCKER_IMAGE_FRONTEND}:${env.BUILD_ID} -t ${DOCKER_IMAGE_FRONTEND}:latest ./frontend"
+            }
+        }
+
+        stage('Vulnerability Scan') {
+            steps {
+                sh "trivy image ${DOCKER_IMAGE_BACKEND}:${env.BUILD_ID}"
+                sh "trivy image ${DOCKER_IMAGE_FRONTEND}:${env.BUILD_ID}"
             }
         }
 
