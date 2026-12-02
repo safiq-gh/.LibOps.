@@ -1,0 +1,17 @@
+name: Production Deployment Status
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  register-deployment:
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://my-libops.duckdns.org
+    steps:
+      - name: Confirm live URL
+        run: echo "LibOps is live at https://my-libops.duckdns.org"

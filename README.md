@@ -1,5 +1,7 @@
 # LibOps
 
+**Live App:** [https://my-libops.duckdns.org](https://my-libops.duckdns.org)
+
 **LibOps** is a full-stack library management system with a FastAPI/PostgreSQL backend, React/Vite/TypeScript frontend, Dockerized deployment, Terraform AWS infrastructure, and a Jenkins + SonarQube + Trivy CI/CD pipeline.
 
 ## Tech Stack
