@@ -20,6 +20,7 @@ def create(db: Session, *, obj_in: BookCreate) -> Book:
         publisher=obj_in.publisher,
         category=obj_in.category,
         description=obj_in.description,
+        content=obj_in.content,
         published_year=obj_in.published_year,
         cover_image_url=obj_in.cover_image_url,
         total_copies=obj_in.total_copies,

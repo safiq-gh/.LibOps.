@@ -46,6 +46,7 @@ def test_admin_book_crud_and_cover_upload(
             "author": "Gene Kim",
             "publisher": "IT Revolution",
             "category": "DevOps",
+            "content": "Initial chapter content",
             "published_year": 2021,
             "total_copies": 3,
             "available_copies": 3,
@@ -53,6 +54,7 @@ def test_admin_book_crud_and_cover_upload(
         headers=admin_headers,
     )
     assert create_res.status_code == 201
+    assert create_res.json()["content"] == "Initial chapter content"
     book_id = create_res.json()["id"]
 
     # Duplicate ISBN -> 400
