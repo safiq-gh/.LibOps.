@@ -30,6 +30,7 @@ DB_NAME=libops
 SECRET_KEY=$(openssl rand -hex 32)
 S3_BUCKET=libops-book-covers
 AWS_REGION=us-east-1
+DOMAIN_NAME=:80
 DOCKER_IMAGE_BACKEND=isshin693/libops-backend
 DOCKER_IMAGE_FRONTEND=isshin693/libops-frontend
 EOT
@@ -47,6 +48,6 @@ docker-compose -f docker-compose.prod.yml up -d
 
 echo "========================================="
 echo "   Deployment completed successfully!    "
-echo "   Frontend is live on port 80           "
+echo "   Frontend is live on port 80 / 443     "
 echo "   Backend is live on port 8000          "
 echo "========================================="

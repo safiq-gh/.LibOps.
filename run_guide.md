@@ -115,15 +115,17 @@ DB_NAME=libops
 SECRET_KEY=generate_a_random_32_char_string
 S3_BUCKET=libops-book-covers
 AWS_REGION=us-east-1
+DOMAIN_NAME=your-subdomain.duckdns.org
 DOCKER_IMAGE_BACKEND=isshin693/libops-backend
 DOCKER_IMAGE_FRONTEND=isshin693/libops-frontend
 ```
 
-### Start Production Stack
+### Start Production Stack & Automatic HTTPS (DuckDNS + Caddy)
 ```bash
 docker compose -f docker-compose.prod.yml up -d
 ```
-- Frontend Nginx listens on port `80` and proxies `/api/` and `/static/` internally to `backend:8000` (matching `terraform/security.tf` ingress on ports `22` and `80`).
+- **Domain & Free SSL (DuckDNS):** Claim a free subdomain at `duckdns.org` pointing to your EC2 public IP, set `DOMAIN_NAME=your-subdomain.duckdns.org` in `.env` (leave `:80` for plain HTTP over IP), and make sure `terraform/security.tf` (`terraform apply`) has ports `80` and `443` open.
+- **Routing:** Caddy listens on ports `80` and `443`, provisions/renews free Let's Encrypt TLS certificates automatically (`Caddyfile`), and forwards traffic to `frontend:80`, which proxies `/api/` and `/static/` internally to `backend:8000`.
 - `scripts/deploy.sh` pulls `origin/main`, generates a starter `.env` with `isshin693/libops-*` image names if absent, pulls production images, and starts `docker-compose.prod.yml`.
 
 ### Terraform Validation (`e:\LibOps\terraform`)

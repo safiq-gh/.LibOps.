@@ -45,10 +45,26 @@ services:
   frontend:
     image: ${DOCKER_IMAGE_FRONTEND:-isshin693/libops-frontend}:latest
     container_name: libops_frontend_prod
-    ports:
-      - "80:80"
     depends_on:
       - backend
+    networks:
+      - libops_prod_net
+    restart: always
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: libops_caddy_prod
+    environment:
+      - DOMAIN_NAME=${DOMAIN_NAME:-:80}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - frontend
     networks:
       - libops_prod_net
     restart: always
@@ -59,3 +75,5 @@ networks:
 
 volumes:
   postgres_prod_data:
+  caddy_data:
+  caddy_config:
