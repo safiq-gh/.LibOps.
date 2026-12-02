@@ -20,7 +20,14 @@ export default function Register() {
       });
       navigate('/login');
     } catch (err: any) {
-      setError(err.response?.data?.detail || 'Registration failed');
+      const detail = err.response?.data?.detail;
+      if (Array.isArray(detail)) {
+        setError(detail.map((d: any) => d.msg).join(', ') || 'Validation failed');
+      } else if (typeof detail === 'string') {
+        setError(detail);
+      } else {
+        setError('Registration failed');
+      }
     }
   };
 
