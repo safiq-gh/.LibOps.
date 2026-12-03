@@ -13,26 +13,26 @@ def setup_logging():
         logger.info("Pytest detected. CloudWatch logging disabled.")
         return logger
 
-    # If AWS credentials are set, attach CloudWatch handler
-    if settings.aws_access_key_id and settings.aws_secret_access_key:
+    # Attach CloudWatch handler when explicit credentials are set or in production (EC2 IAM role)
+    if (settings.aws_access_key_id and settings.aws_secret_access_key) or not settings.debug:
         try:
-            boto3_client = boto3.client(
-                "logs",
-                aws_access_key_id=settings.aws_access_key_id,
-                aws_secret_access_key=settings.aws_secret_access_key,
-                region_name=settings.aws_region
-            )
+            client_kwargs: dict[str, str] = {"region_name": settings.aws_region}
+            if settings.aws_access_key_id and settings.aws_secret_access_key:
+                client_kwargs["aws_access_key_id"] = settings.aws_access_key_id
+                client_kwargs["aws_secret_access_key"] = settings.aws_secret_access_key
+
+            boto3_client = boto3.client("logs", **client_kwargs)
             cw_handler = watchtower.CloudWatchLogHandler(
                 log_group="LibOps-Backend-Logs",
                 stream_name="api-stream",
-                boto3_client=boto3_client
+                boto3_client=boto3_client,
             )
             logger.addHandler(cw_handler)
             logger.info("CloudWatch logging initialized.")
         except Exception as e:
             logger.warning(f"Failed to initialize CloudWatch logging: {e}")
     else:
-        logger.info("AWS credentials not provided. CloudWatch logging disabled, using local console only.")
+        logger.info("CloudWatch logging disabled in debug mode without AWS credentials.")
         
     return logger
 
