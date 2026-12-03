@@ -34,6 +34,8 @@ resource "aws_iam_role_policy" "libops_s3_access" {
         Action = [
           "logs:CreateLogGroup",
           "logs:CreateLogStream",
+          "logs:DescribeLogGroups",
+          "logs:DescribeLogStreams",
           "logs:PutLogEvents"
         ]
         Effect = "Allow"

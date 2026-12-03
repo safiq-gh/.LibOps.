@@ -23,9 +23,11 @@ def setup_logging():
 
             boto3_client = boto3.client("logs", **client_kwargs)
             cw_handler = watchtower.CloudWatchLogHandler(
-                log_group="LibOps-Backend-Logs",
-                stream_name="api-stream",
+                log_group_name="LibOps-Backend-Logs",
+                log_stream_name="api-stream",
                 boto3_client=boto3_client,
+                create_log_group=False,
+                send_interval=5,
             )
             logger.addHandler(cw_handler)
             logger.info("CloudWatch logging initialized.")
