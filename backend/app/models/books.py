@@ -1,5 +1,5 @@
 from typing import TYPE_CHECKING, Optional
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column relationship
 from sqlalchemy import CheckConstraint, Text
 from app.db.base import Base
 from app.models.mixins import UUIDMixin, TimeMixin
